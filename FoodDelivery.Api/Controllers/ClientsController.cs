@@ -17,12 +17,12 @@ public class ClientsController(IClientService clientService, ILogger<ClientsCont
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<IReadOnlyList<ClientDto>> GetAll()
+    public async Task<ActionResult<IReadOnlyList<ClientDto>>> GetAll(CancellationToken cancellationToken)
     {
         try
         {
             logger.LogInformation("Запрос списка всех клиентов");
-            return Ok(clientService.GetAll());
+            return Ok(await clientService.GetAllAsync(cancellationToken));
         }
         catch (Exception ex)
         {
@@ -38,12 +38,12 @@ public class ClientsController(IClientService clientService, ILogger<ClientsCont
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<ClientDto> GetById(int id)
+    public async Task<ActionResult<ClientDto>> GetById(int id, CancellationToken cancellationToken)
     {
         try
         {
             logger.LogInformation("Запрос клиента с Id = {Id}", id);
-            var client = clientService.GetById(id);
+            var client = await clientService.GetByIdAsync(id, cancellationToken);
             if (client is null)
             {
                 logger.LogWarning("Клиент с Id = {Id} не найден", id);
@@ -64,12 +64,12 @@ public class ClientsController(IClientService clientService, ILogger<ClientsCont
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<ClientDto> Create([FromBody] ClientCreateUpdateDto dto)
+    public async Task<ActionResult<ClientDto>> Create([FromBody] ClientCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         try
         {
             logger.LogInformation("Создание нового клиента: {FullName}", dto.FullName);
-            var created = clientService.Create(dto);
+            var created = await clientService.CreateAsync(dto, cancellationToken);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
         catch (Exception ex)
@@ -86,12 +86,12 @@ public class ClientsController(IClientService clientService, ILogger<ClientsCont
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public IActionResult Update(int id, [FromBody] ClientCreateUpdateDto dto)
+    public async Task<IActionResult> Update(int id, [FromBody] ClientCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         try
         {
             logger.LogInformation("Обновление клиента с Id = {Id}", id);
-            if (!clientService.Update(id, dto))
+            if (!await clientService.UpdateAsync(id, dto, cancellationToken))
             {
                 logger.LogWarning("Клиент с Id = {Id} не найден для обновления", id);
                 return NotFound(new { Message = $"Клиент с Id = {id} не найден." });
@@ -111,12 +111,12 @@ public class ClientsController(IClientService clientService, ILogger<ClientsCont
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public IActionResult Delete(int id)
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         try
         {
             logger.LogInformation("Удаление клиента с Id = {Id}", id);
-            clientService.Delete(id);
+            await clientService.DeleteAsync(id, cancellationToken);
             return NoContent();
         }
         catch (Exception ex)

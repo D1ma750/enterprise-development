@@ -17,12 +17,12 @@ public class OrdersController(IOrderService orderService, ILogger<OrdersControll
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<IReadOnlyList<OrderDto>> GetAll()
+    public async Task<ActionResult<IReadOnlyList<OrderDto>>> GetAll(CancellationToken cancellationToken)
     {
         try
         {
             logger.LogInformation("Запрос на получение списка всех заказов");
-            return Ok(orderService.GetAll());
+            return Ok(await orderService.GetAllAsync(cancellationToken));
         }
         catch (Exception ex)
         {
@@ -38,12 +38,12 @@ public class OrdersController(IOrderService orderService, ILogger<OrdersControll
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<OrderDto> GetById(int id)
+    public async Task<ActionResult<OrderDto>> GetById(int id, CancellationToken cancellationToken)
     {
         try
         {
             logger.LogInformation("Запрос заказа с Id = {Id}", id);
-            var order = orderService.GetById(id);
+            var order = await orderService.GetByIdAsync(id, cancellationToken);
             if (order is null)
             {
                 logger.LogWarning("Заказ с Id = {Id} не найден", id);
@@ -65,12 +65,12 @@ public class OrdersController(IOrderService orderService, ILogger<OrdersControll
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<OrderDto> Create([FromBody] OrderCreateUpdateDto dto)
+    public async Task<ActionResult<OrderDto>> Create([FromBody] OrderCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         try
         {
             logger.LogInformation("Попытка создания заказа для клиента {ClientId} в ресторане {RestaurantId}", dto.ClientId, dto.RestaurantId);
-            var created = orderService.Create(dto);
+            var created = await orderService.CreateAsync(dto, cancellationToken);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
         catch (ArgumentException ex)
@@ -93,12 +93,12 @@ public class OrdersController(IOrderService orderService, ILogger<OrdersControll
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public IActionResult Update(int id, [FromBody] OrderCreateUpdateDto dto)
+    public async Task<IActionResult> Update(int id, [FromBody] OrderCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         try
         {
             logger.LogInformation("Попытка обновления заказа с Id = {Id}", id);
-            var updated = orderService.Update(id, dto);
+            var updated = await orderService.UpdateAsync(id, dto, cancellationToken);
             if (!updated)
             {
                 logger.LogWarning("Заказ с Id = {Id} не найден для обновления", id);
@@ -124,12 +124,12 @@ public class OrdersController(IOrderService orderService, ILogger<OrdersControll
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public IActionResult Delete(int id)
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         try
         {
             logger.LogInformation("Запрос на удаление заказа с Id = {Id}", id);
-            orderService.Delete(id);
+            await orderService.DeleteAsync(id, cancellationToken);
             return NoContent();
         }
         catch (Exception ex)

@@ -2,11 +2,14 @@
 
 namespace FoodDelivery.Application.Services;
 
+/// <summary>
+/// Интерфейс сервиса управления категориями блюд.
+/// </summary>
 public interface ICategoryService
 {
-    public IReadOnlyList<CategoryDto> GetAll();
-    public CategoryDto? GetById(int id);
-    public CategoryDto Create(CategoryCreateUpdateDto dto);
-    public bool Update(int id, CategoryCreateUpdateDto dto);
-    public void Delete(int id);
+    public Task<IReadOnlyList<CategoryDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    public Task<CategoryDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+    public Task<CategoryDto> CreateAsync(CategoryCreateUpdateDto dto, CancellationToken cancellationToken = default);
+    public Task<bool> UpdateAsync(int id, CategoryCreateUpdateDto dto, CancellationToken cancellationToken = default);
+    public Task DeleteAsync(int id, CancellationToken cancellationToken = default);
 }

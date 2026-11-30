@@ -10,16 +10,19 @@ namespace FoodDelivery.Application.Services;
 /// </summary>
 public class RestaurantService(IRepository<Restaurant> repository, ILogger<RestaurantService> logger) : IRestaurantService
 {
-    public IReadOnlyList<RestaurantDto> GetAll() =>
-        [.. repository.GetAll().Select(r => new RestaurantDto(r.Id, r.Name, r.Address, r.Rating, r.OpenTime, r.CloseTime))];
-
-    public RestaurantDto? GetById(int id)
+    public async Task<IReadOnlyList<RestaurantDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        var r = repository.GetById(id);
+        var restaurants = await repository.GetAllAsync(cancellationToken);
+        return [.. restaurants.Select(r => new RestaurantDto(r.Id, r.Name, r.Address, r.Rating, r.OpenTime, r.CloseTime))];
+    }
+
+    public async Task<RestaurantDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var r = await repository.GetByIdAsync(id, cancellationToken);
         return r is null ? null : new RestaurantDto(r.Id, r.Name, r.Address, r.Rating, r.OpenTime, r.CloseTime);
     }
 
-    public RestaurantDto Create(RestaurantCreateUpdateDto dto)
+    public async Task<RestaurantDto> CreateAsync(RestaurantCreateUpdateDto dto, CancellationToken cancellationToken = default)
     {
         var entity = new Restaurant
         {
@@ -29,14 +32,14 @@ public class RestaurantService(IRepository<Restaurant> repository, ILogger<Resta
             OpenTime = dto.OpenTime,
             CloseTime = dto.CloseTime
         };
-        var created = repository.Create(entity);
+        var created = await repository.CreateAsync(entity, cancellationToken);
         logger.LogInformation("Создан ресторан с Id = {Id}", created.Id);
         return new RestaurantDto(created.Id, created.Name, created.Address, created.Rating, created.OpenTime, created.CloseTime);
     }
 
-    public bool Update(int id, RestaurantCreateUpdateDto dto)
+    public async Task<bool> UpdateAsync(int id, RestaurantCreateUpdateDto dto, CancellationToken cancellationToken = default)
     {
-        var existing = repository.GetById(id);
+        var existing = await repository.GetByIdAsync(id, cancellationToken);
         if (existing is null) return false;
 
         existing.Name = dto.Name;
@@ -45,14 +48,14 @@ public class RestaurantService(IRepository<Restaurant> repository, ILogger<Resta
         existing.OpenTime = dto.OpenTime;
         existing.CloseTime = dto.CloseTime;
 
-        var result = repository.Update(existing);
+        var result = await repository.UpdateAsync(existing, cancellationToken);
         logger.LogInformation("Обновлен ресторан с Id = {Id}", id);
         return result;
     }
 
-    public void Delete(int id)
+    public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        repository.Delete(id);
+        await repository.DeleteAsync(id, cancellationToken);
         logger.LogInformation("Удален ресторан с Id = {Id}", id);
     }
 }

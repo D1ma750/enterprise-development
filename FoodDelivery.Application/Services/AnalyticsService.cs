@@ -13,14 +13,15 @@ public class AnalyticsService(
     IRepository<Client> clientRepo,
     ILogger<AnalyticsService> logger) : IAnalyticsService
 {
-    public IReadOnlyList<TopRestaurantDto> GetTop5Restaurants()
+    public async Task<IReadOnlyList<TopRestaurantDto>> GetTop5RestaurantsAsync(CancellationToken cancellationToken = default)
     {
         logger.LogInformation("Запрос топ-5 ресторанов по количеству заказов.");
+        var orders = await orderRepo.GetAllAsync(cancellationToken);
         return
         [
-            .. orderRepo.GetAll()
+            .. orders
                 .Where(o => o.Restaurant != null)
-                .GroupBy(o => o.Restaurant!)
+                .GroupBy(o => new { o.Restaurant!.Id, o.Restaurant.Name })
                 .Select(g => new TopRestaurantDto(g.Key.Id, g.Key.Name, g.Count()))
                 .OrderByDescending(x => x.OrderCount)
                 .ThenBy(x => x.Name)
@@ -28,10 +29,11 @@ public class AnalyticsService(
         ];
     }
 
-    public IReadOnlyList<MinDeliveryOrderDto> GetOrdersWithMinDeliveryTime()
+    public async Task<IReadOnlyList<MinDeliveryOrderDto>> GetOrdersWithMinDeliveryTimeAsync(CancellationToken cancellationToken = default)
     {
         logger.LogInformation("Запрос заказов с минимальным временем доставки.");
-        List<Order> delivered = [.. orderRepo.GetAll().Where(o => o.DeliveryDateTime.HasValue)];
+        var orders = await orderRepo.GetAllAsync(cancellationToken);
+        List<Order> delivered = [.. orders.Where(o => o.DeliveryDateTime.HasValue)];
         if (delivered.Count == 0) return [];
 
         var minDuration = delivered.Min(o => o.DeliveryDateTime!.Value - o.OrderDateTime);
@@ -48,12 +50,13 @@ public class AnalyticsService(
         ];
     }
 
-    public IReadOnlyList<ClientSummaryDto> GetClientsByRestaurant(int restaurantId)
+    public async Task<IReadOnlyList<ClientSummaryDto>> GetClientsByRestaurantAsync(int restaurantId, CancellationToken cancellationToken = default)
     {
         logger.LogInformation("Запрос клиентов ресторана {RestaurantId}.", restaurantId);
+        var orders = await orderRepo.GetAllAsync(cancellationToken);
         return
         [
-            .. orderRepo.GetAll()
+            .. orders
                 .Where(o => o.RestaurantId == restaurantId && o.Client != null)
                 .Select(o => o.Client!)
                 .DistinctBy(c => c.Id)
@@ -62,12 +65,13 @@ public class AnalyticsService(
         ];
     }
 
-    public IReadOnlyList<CategorySummaryDto> GetCategorySummary(DateTime start, DateTime end)
+    public async Task<IReadOnlyList<CategorySummaryDto>> GetCategorySummaryAsync(DateTime start, DateTime end, CancellationToken cancellationToken = default)
     {
         logger.LogInformation("Запрос сводки по категориям за период с {Start} по {End}.", start, end);
+        var orders = await orderRepo.GetAllAsync(cancellationToken);
         return
         [
-            .. orderRepo.GetAll()
+            .. orders
                 .Where(o => o.OrderDateTime >= start && o.OrderDateTime < end)
                 .SelectMany(o => o.Dishes.Select(d => new { Category = d.Category!, Order = o }))
                 .Where(x => x.Category != null)
@@ -82,14 +86,18 @@ public class AnalyticsService(
         ];
     }
 
-    public IReadOnlyList<TopSpenderDto> GetTopSpenders()
+    public async Task<IReadOnlyList<TopSpenderDto>> GetTopSpendersAsync(CancellationToken cancellationToken = default)
     {
         logger.LogInformation("Запрос клиентов с максимальными расходами.");
-        var spendings = orderRepo.GetAll()
+        var orders = await orderRepo.GetAllAsync(cancellationToken);
+        var clients = await clientRepo.GetAllAsync(cancellationToken);
+        var clientsById = clients.ToDictionary(c => c.Id);
+
+        var spendings = orders
             .GroupBy(o => o.ClientId)
             .Select(g => new
             {
-                Client = clientRepo.GetById(g.Key),
+                Client = clientsById.GetValueOrDefault(g.Key),
                 Total = g.Sum(o => o.TotalPrice)
             })
             .Where(x => x.Client != null)

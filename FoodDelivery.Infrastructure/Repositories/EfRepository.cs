@@ -6,39 +6,41 @@ using Microsoft.EntityFrameworkCore;
 namespace FoodDelivery.Infrastructure.Repositories;
 
 /// <summary>
-/// Реализация обобщённого репозитория на базе Entity Framework Core и PostgreSQL.
+/// Асинхронная реализация обобщённого репозитория на базе Entity Framework Core и PostgreSQL.
 /// </summary>
 public class EfRepository<TEntity>(FoodDeliveryDbContext context) : IRepository<TEntity>
     where TEntity : class, IEntity
 {
     private readonly DbSet<TEntity> _dbSet = context.Set<TEntity>();
 
-    public IReadOnlyList<TEntity> GetAll() =>
-        BuildQueryWithIncludes().AsNoTracking().ToList();
+    public async Task<IReadOnlyList<TEntity>> GetAllAsync(CancellationToken cancellationToken = default) =>
+        await BuildQueryWithIncludes().AsNoTracking().ToListAsync(cancellationToken);
 
-    public TEntity? GetById(int id) =>
-        BuildQueryWithIncludes().FirstOrDefault(e => e.Id == id);
+    public async Task<TEntity?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
+        await BuildQueryWithIncludes().FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
 
-    public TEntity Create(TEntity entity)
+    public async Task<TEntity> CreateAsync(TEntity entity, CancellationToken cancellationToken = default)
     {
         NormalizeEntityDates(entity);
 
         if (entity is Order order && order.Dishes.Count > 0)
         {
             var dishIds = order.Dishes.Select(d => d.Id).ToList();
-            order.Dishes = context.Dishes.Where(d => dishIds.Contains(d.Id)).ToList();
+            order.Dishes = await context.Dishes
+                .Where(d => dishIds.Contains(d.Id))
+                .ToListAsync(cancellationToken);
         }
 
-        _dbSet.Add(entity);
-        context.SaveChanges();
-        return GetById(entity.Id) ?? entity;
+        await _dbSet.AddAsync(entity, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+        return await GetByIdAsync(entity.Id, cancellationToken) ?? entity;
     }
 
-    public bool Update(TEntity entity)
+    public async Task<bool> UpdateAsync(TEntity entity, CancellationToken cancellationToken = default)
     {
         NormalizeEntityDates(entity);
 
-        var existing = BuildQueryWithIncludes().FirstOrDefault(e => e.Id == entity.Id);
+        var existing = await BuildQueryWithIncludes().FirstOrDefaultAsync(e => e.Id == entity.Id, cancellationToken);
         if (existing is null)
         {
             return false;
@@ -50,21 +52,23 @@ public class EfRepository<TEntity>(FoodDeliveryDbContext context) : IRepository<
         {
             var dishIds = updatedOrder.Dishes.Select(d => d.Id).ToList();
             existingOrder.Dishes.Clear();
-            var dishes = context.Dishes.Where(d => dishIds.Contains(d.Id)).ToList();
+            var dishes = await context.Dishes
+                .Where(d => dishIds.Contains(d.Id))
+                .ToListAsync(cancellationToken);
             existingOrder.Dishes.AddRange(dishes);
         }
 
-        context.SaveChanges();
+        await context.SaveChangesAsync(cancellationToken);
         return true;
     }
 
-    public void Delete(int id)
+    public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        var existing = _dbSet.FirstOrDefault(e => e.Id == id);
+        var existing = await _dbSet.FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
         if (existing is not null)
         {
             _dbSet.Remove(existing);
-            context.SaveChanges();
+            await context.SaveChangesAsync(cancellationToken);
         }
     }
 
@@ -85,6 +89,7 @@ public class EfRepository<TEntity>(FoodDeliveryDbContext context) : IRepository<
                 .Include(o => o.Client)
                 .Include(o => o.Restaurant)
                 .Include(o => o.Dishes)
+                    .ThenInclude(d => d.Category)
                 .Cast<TEntity>();
         }
 

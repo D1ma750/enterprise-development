@@ -17,12 +17,12 @@ public class RestaurantsController(IRestaurantService restaurantService, ILogger
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<IReadOnlyList<RestaurantDto>> GetAll()
+    public async Task<ActionResult<IReadOnlyList<RestaurantDto>>> GetAll(CancellationToken cancellationToken)
     {
         try
         {
             logger.LogInformation("Запрос списка всех ресторанов");
-            return Ok(restaurantService.GetAll());
+            return Ok(await restaurantService.GetAllAsync(cancellationToken));
         }
         catch (Exception ex)
         {
@@ -38,12 +38,12 @@ public class RestaurantsController(IRestaurantService restaurantService, ILogger
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<RestaurantDto> GetById(int id)
+    public async Task<ActionResult<RestaurantDto>> GetById(int id, CancellationToken cancellationToken)
     {
         try
         {
             logger.LogInformation("Запрос ресторана с Id = {Id}", id);
-            var restaurant = restaurantService.GetById(id);
+            var restaurant = await restaurantService.GetByIdAsync(id, cancellationToken);
             if (restaurant is null)
             {
                 logger.LogWarning("Ресторан с Id = {Id} не найден", id);
@@ -64,12 +64,12 @@ public class RestaurantsController(IRestaurantService restaurantService, ILogger
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<RestaurantDto> Create([FromBody] RestaurantCreateUpdateDto dto)
+    public async Task<ActionResult<RestaurantDto>> Create([FromBody] RestaurantCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         try
         {
             logger.LogInformation("Создание нового ресторана: {Name}", dto.Name);
-            var created = restaurantService.Create(dto);
+            var created = await restaurantService.CreateAsync(dto, cancellationToken);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
         catch (Exception ex)
@@ -86,12 +86,12 @@ public class RestaurantsController(IRestaurantService restaurantService, ILogger
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public IActionResult Update(int id, [FromBody] RestaurantCreateUpdateDto dto)
+    public async Task<IActionResult> Update(int id, [FromBody] RestaurantCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         try
         {
             logger.LogInformation("Обновление ресторана с Id = {Id}", id);
-            if (!restaurantService.Update(id, dto))
+            if (!await restaurantService.UpdateAsync(id, dto, cancellationToken))
             {
                 logger.LogWarning("Ресторан с Id = {Id} не найден для обновления", id);
                 return NotFound(new { Message = $"Ресторан с Id = {id} не найден." });
@@ -111,12 +111,12 @@ public class RestaurantsController(IRestaurantService restaurantService, ILogger
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public IActionResult Delete(int id)
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         try
         {
             logger.LogInformation("Удаление ресторана с Id = {Id}", id);
-            restaurantService.Delete(id);
+            await restaurantService.DeleteAsync(id, cancellationToken);
             return NoContent();
         }
         catch (Exception ex)

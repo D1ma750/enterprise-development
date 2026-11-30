@@ -17,12 +17,12 @@ public class DishesController(IDishService dishService, ILogger<DishesController
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<IReadOnlyList<DishDto>> GetAll()
+    public async Task<ActionResult<IReadOnlyList<DishDto>>> GetAll(CancellationToken cancellationToken)
     {
         try
         {
             logger.LogInformation("Запрос списка всех блюд");
-            return Ok(dishService.GetAll());
+            return Ok(await dishService.GetAllAsync(cancellationToken));
         }
         catch (Exception ex)
         {
@@ -38,12 +38,12 @@ public class DishesController(IDishService dishService, ILogger<DishesController
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<DishDto> GetById(int id)
+    public async Task<ActionResult<DishDto>> GetById(int id, CancellationToken cancellationToken)
     {
         try
         {
             logger.LogInformation("Запрос блюда с Id = {Id}", id);
-            var dish = dishService.GetById(id);
+            var dish = await dishService.GetByIdAsync(id, cancellationToken);
             if (dish is null)
             {
                 logger.LogWarning("Блюдо с Id = {Id} не найдено", id);
@@ -63,14 +63,20 @@ public class DishesController(IDishService dishService, ILogger<DishesController
     /// </summary>
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<DishDto> Create([FromBody] DishCreateUpdateDto dto)
+    public async Task<ActionResult<DishDto>> Create([FromBody] DishCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         try
         {
             logger.LogInformation("Создание нового блюда: {Name} для ресторана {RestaurantId}", dto.Name, dto.RestaurantId);
-            var created = dishService.Create(dto);
+            var created = await dishService.CreateAsync(dto, cancellationToken);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+        }
+        catch (ArgumentException ex)
+        {
+            logger.LogWarning("Ошибка валидации при создании блюда: {Message}", ex.Message);
+            return BadRequest(new { Message = ex.Message });
         }
         catch (Exception ex)
         {
@@ -84,19 +90,25 @@ public class DishesController(IDishService dishService, ILogger<DishesController
     /// </summary>
     [HttpPut("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public IActionResult Update(int id, [FromBody] DishCreateUpdateDto dto)
+    public async Task<IActionResult> Update(int id, [FromBody] DishCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         try
         {
             logger.LogInformation("Обновление блюда с Id = {Id}", id);
-            if (!dishService.Update(id, dto))
+            if (!await dishService.UpdateAsync(id, dto, cancellationToken))
             {
                 logger.LogWarning("Блюдо с Id = {Id} не найдено для обновления", id);
                 return NotFound(new { Message = $"Блюдо с Id = {id} не найдено." });
             }
             return NoContent();
+        }
+        catch (ArgumentException ex)
+        {
+            logger.LogWarning("Ошибка валидации при обновлении блюда Id = {Id}: {Message}", id, ex.Message);
+            return BadRequest(new { Message = ex.Message });
         }
         catch (Exception ex)
         {
@@ -110,14 +122,26 @@ public class DishesController(IDishService dishService, ILogger<DishesController
     /// </summary>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public IActionResult Delete(int id)
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         try
         {
             logger.LogInformation("Удаление блюда с Id = {Id}", id);
-            dishService.Delete(id);
+            await dishService.DeleteAsync(id, cancellationToken);
             return NoContent();
+        }
+        catch (KeyNotFoundException ex)
+        {
+            logger.LogWarning("Блюдо с Id = {Id} не найдено для удаления", id);
+            return NotFound(new { Message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            logger.LogWarning("Конфликт при удалении блюда с Id = {Id}: {Message}", id, ex.Message);
+            return Conflict(new { Message = ex.Message });
         }
         catch (Exception ex)
         {

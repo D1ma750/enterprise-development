@@ -10,16 +10,19 @@ namespace FoodDelivery.Application.Services;
 /// </summary>
 public class ClientService(IRepository<Client> clientRepo, ILogger<ClientService> logger) : IClientService
 {
-    public IReadOnlyList<ClientDto> GetAll() =>
-        [.. clientRepo.GetAll().Select(MapToDto)];
-
-    public ClientDto? GetById(int id)
+    public async Task<IReadOnlyList<ClientDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        var client = clientRepo.GetById(id);
+        var clients = await clientRepo.GetAllAsync(cancellationToken);
+        return [.. clients.Select(MapToDto)];
+    }
+
+    public async Task<ClientDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var client = await clientRepo.GetByIdAsync(id, cancellationToken);
         return client is null ? null : MapToDto(client);
     }
 
-    public ClientDto Create(ClientCreateUpdateDto dto)
+    public async Task<ClientDto> CreateAsync(ClientCreateUpdateDto dto, CancellationToken cancellationToken = default)
     {
         var entity = new Client
         {
@@ -27,27 +30,27 @@ public class ClientService(IRepository<Client> clientRepo, ILogger<ClientService
             Phone = dto.Phone,
             DeliveryAddress = dto.DeliveryAddress
         };
-        var created = clientRepo.Create(entity);
+        var created = await clientRepo.CreateAsync(entity, cancellationToken);
         logger.LogInformation("Создан клиент с Id = {Id}", created.Id);
         return MapToDto(created);
     }
 
-    public bool Update(int id, ClientCreateUpdateDto dto)
+    public async Task<bool> UpdateAsync(int id, ClientCreateUpdateDto dto, CancellationToken cancellationToken = default)
     {
-        var existing = clientRepo.GetById(id);
+        var existing = await clientRepo.GetByIdAsync(id, cancellationToken);
         if (existing is null) return false;
 
         existing.FullName = dto.FullName;
         existing.Phone = dto.Phone;
         existing.DeliveryAddress = dto.DeliveryAddress;
-        var result = clientRepo.Update(existing);
+        var result = await clientRepo.UpdateAsync(existing, cancellationToken);
         logger.LogInformation("Обновлён клиент с Id = {Id}", id);
         return result;
     }
 
-    public void Delete(int id)
+    public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        clientRepo.Delete(id);
+        await clientRepo.DeleteAsync(id, cancellationToken);
         logger.LogInformation("Удалён клиент с Id = {Id}", id);
     }
 

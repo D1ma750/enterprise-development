@@ -2,11 +2,14 @@
 
 namespace FoodDelivery.Application.Services;
 
+/// <summary>
+/// Интерфейс сервиса управления клиентами.
+/// </summary>
 public interface IClientService
 {
-    public IReadOnlyList<ClientDto> GetAll();
-    public ClientDto? GetById(int id);
-    public ClientDto Create(ClientCreateUpdateDto dto);
-    public bool Update(int id, ClientCreateUpdateDto dto);
-    public void Delete(int id);
+    public Task<IReadOnlyList<ClientDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    public Task<ClientDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+    public Task<ClientDto> CreateAsync(ClientCreateUpdateDto dto, CancellationToken cancellationToken = default);
+    public Task<bool> UpdateAsync(int id, ClientCreateUpdateDto dto, CancellationToken cancellationToken = default);
+    public Task DeleteAsync(int id, CancellationToken cancellationToken = default);
 }

@@ -15,78 +15,88 @@ public class OrderService(
     IRepository<Dish> dishRepo,
     ILogger<OrderService> logger) : IOrderService
 {
-    public IReadOnlyList<OrderDto> GetAll() =>
-        [.. orderRepo.GetAll().Select(MapToDto)];
-
-    public OrderDto? GetById(int id)
+    public async Task<IReadOnlyList<OrderDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        var order = orderRepo.GetById(id);
+        var orders = await orderRepo.GetAllAsync(cancellationToken);
+        return [.. orders.Select(MapToDto)];
+    }
+
+    public async Task<OrderDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var order = await orderRepo.GetByIdAsync(id, cancellationToken);
         return order is null ? null : MapToDto(order);
     }
 
-    public OrderDto Create(OrderCreateUpdateDto dto)
+    public async Task<OrderDto> CreateAsync(OrderCreateUpdateDto dto, CancellationToken cancellationToken = default)
     {
-        var dishes = ValidateAndResolveOrderEntities(dto);
+        var (client, restaurant, dishes) = await ValidateAndResolveOrderEntitiesAsync(dto, cancellationToken);
 
         var entity = new Order
         {
             ClientId = dto.ClientId,
-            Client = clientRepo.GetById(dto.ClientId),
+            Client = client,
             RestaurantId = dto.RestaurantId,
-            Restaurant = restaurantRepo.GetById(dto.RestaurantId),
+            Restaurant = restaurant,
             OrderDateTime = dto.OrderDateTime,
             DeliveryDateTime = dto.DeliveryDateTime,
-            TotalPrice = dto.TotalPrice,
+            TotalPrice = dishes.Sum(d => d.Price),
             Dishes = dishes
         };
 
-        var created = orderRepo.Create(entity);
+        var created = await orderRepo.CreateAsync(entity, cancellationToken);
         logger.LogInformation("Создан заказ с Id = {Id} для ресторана {RestaurantId}", created.Id, created.RestaurantId);
         return MapToDto(created);
     }
 
-    public bool Update(int id, OrderCreateUpdateDto dto)
+    public async Task<bool> UpdateAsync(int id, OrderCreateUpdateDto dto, CancellationToken cancellationToken = default)
     {
-        var existing = orderRepo.GetById(id);
+        var existing = await orderRepo.GetByIdAsync(id, cancellationToken);
         if (existing is null)
             return false;
 
-        var dishes = ValidateAndResolveOrderEntities(dto);
+        var (client, restaurant, dishes) = await ValidateAndResolveOrderEntitiesAsync(dto, cancellationToken);
 
         existing.ClientId = dto.ClientId;
-        existing.Client = clientRepo.GetById(dto.ClientId);
+        existing.Client = client;
         existing.RestaurantId = dto.RestaurantId;
-        existing.Restaurant = restaurantRepo.GetById(dto.RestaurantId);
+        existing.Restaurant = restaurant;
         existing.OrderDateTime = dto.OrderDateTime;
         existing.DeliveryDateTime = dto.DeliveryDateTime;
-        existing.TotalPrice = dto.TotalPrice;
+        existing.TotalPrice = dishes.Sum(d => d.Price);
         existing.Dishes = dishes;
 
-        var result = orderRepo.Update(existing);
+        var result = await orderRepo.UpdateAsync(existing, cancellationToken);
         logger.LogInformation("Обновлён заказ с Id = {Id}", id);
         return result;
     }
 
-    public void Delete(int id)
+    public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        orderRepo.Delete(id);
+        await orderRepo.DeleteAsync(id, cancellationToken);
         logger.LogInformation("Удалён заказ с Id = {Id}", id);
     }
 
-    private List<Dish> ValidateAndResolveOrderEntities(OrderCreateUpdateDto dto)
+    private async Task<(Client Client, Restaurant Restaurant, List<Dish> Dishes)> ValidateAndResolveOrderEntitiesAsync(
+        OrderCreateUpdateDto dto,
+        CancellationToken cancellationToken)
     {
-        if (clientRepo.GetById(dto.ClientId) is null)
-            throw new ArgumentException($"Клиент с Id = {dto.ClientId} не найден.");
+        if (dto.DishIds is null || dto.DishIds.Count == 0)
+            throw new ArgumentException("Заказ должен содержать хотя бы одно блюдо.");
 
-        if (restaurantRepo.GetById(dto.RestaurantId) is null)
-            throw new ArgumentException($"Ресторан с Id = {dto.RestaurantId} не найден.");
+        if (dto.DeliveryDateTime.HasValue && dto.DeliveryDateTime.Value < dto.OrderDateTime)
+            throw new ArgumentException("Время доставки не может быть раньше времени оформления заказа.");
+
+        var client = await clientRepo.GetByIdAsync(dto.ClientId, cancellationToken)
+            ?? throw new ArgumentException($"Клиент с Id = {dto.ClientId} не найден.");
+
+        var restaurant = await restaurantRepo.GetByIdAsync(dto.RestaurantId, cancellationToken)
+            ?? throw new ArgumentException($"Ресторан с Id = {dto.RestaurantId} не найден.");
 
         var resolvedDishes = new List<Dish>();
         foreach (var dishId in dto.DishIds)
         {
-            var dish = dishRepo.GetById(dishId);
-            if (dish is null)
-                throw new ArgumentException($"Блюдо с Id = {dishId} не найдено.");
+            var dish = await dishRepo.GetByIdAsync(dishId, cancellationToken)
+                ?? throw new ArgumentException($"Блюдо с Id = {dishId} не найдено.");
 
             if (dish.RestaurantId != dto.RestaurantId)
                 throw new ArgumentException(
@@ -95,7 +105,7 @@ public class OrderService(
             resolvedDishes.Add(dish);
         }
 
-        return resolvedDishes;
+        return (client, restaurant, resolvedDishes);
     }
 
     private static OrderDto MapToDto(Order o) => new(

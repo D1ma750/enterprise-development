@@ -17,12 +17,12 @@ public class CategoriesController(ICategoryService categoryService, ILogger<Cate
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<IReadOnlyList<CategoryDto>> GetAll()
+    public async Task<ActionResult<IReadOnlyList<CategoryDto>>> GetAll(CancellationToken cancellationToken)
     {
         try
         {
             logger.LogInformation("Запрос списка всех категорий блюд");
-            return Ok(categoryService.GetAll());
+            return Ok(await categoryService.GetAllAsync(cancellationToken));
         }
         catch (Exception ex)
         {
@@ -38,12 +38,12 @@ public class CategoriesController(ICategoryService categoryService, ILogger<Cate
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<CategoryDto> GetById(int id)
+    public async Task<ActionResult<CategoryDto>> GetById(int id, CancellationToken cancellationToken)
     {
         try
         {
             logger.LogInformation("Запрос категории с Id = {Id}", id);
-            var category = categoryService.GetById(id);
+            var category = await categoryService.GetByIdAsync(id, cancellationToken);
             if (category is null)
             {
                 logger.LogWarning("Категория с Id = {Id} не найдена", id);
@@ -64,12 +64,12 @@ public class CategoriesController(ICategoryService categoryService, ILogger<Cate
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<CategoryDto> Create([FromBody] CategoryCreateUpdateDto dto)
+    public async Task<ActionResult<CategoryDto>> Create([FromBody] CategoryCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         try
         {
             logger.LogInformation("Создание новой категории: {Name}", dto.Name);
-            var created = categoryService.Create(dto);
+            var created = await categoryService.CreateAsync(dto, cancellationToken);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
         catch (Exception ex)
@@ -86,12 +86,12 @@ public class CategoriesController(ICategoryService categoryService, ILogger<Cate
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public IActionResult Update(int id, [FromBody] CategoryCreateUpdateDto dto)
+    public async Task<IActionResult> Update(int id, [FromBody] CategoryCreateUpdateDto dto, CancellationToken cancellationToken)
     {
         try
         {
             logger.LogInformation("Обновление категории с Id = {Id}", id);
-            if (!categoryService.Update(id, dto))
+            if (!await categoryService.UpdateAsync(id, dto, cancellationToken))
             {
                 logger.LogWarning("Категория с Id = {Id} не найдена для обновления", id);
                 return NotFound(new { Message = $"Категория с Id = {id} не найдена." });
@@ -111,12 +111,12 @@ public class CategoriesController(ICategoryService categoryService, ILogger<Cate
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public IActionResult Delete(int id)
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         try
         {
             logger.LogInformation("Удаление категории с Id = {Id}", id);
-            categoryService.Delete(id);
+            await categoryService.DeleteAsync(id, cancellationToken);
             return NoContent();
         }
         catch (Exception ex)

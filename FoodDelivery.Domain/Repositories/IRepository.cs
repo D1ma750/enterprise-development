@@ -3,13 +3,13 @@
 namespace FoodDelivery.Domain.Repositories;
 
 /// <summary>
-/// Обобщённый интерфейс репозитория для базовых операций CRUD с доменными сущностями.
+/// Обобщённый интерфейс репозитория для базовых асинхронных операций CRUD с доменными сущностями.
 /// </summary>
 public interface IRepository<TEntity> where TEntity : class, IEntity
 {
-    public IReadOnlyList<TEntity> GetAll();
-    public TEntity? GetById(int id);
-    public TEntity Create(TEntity entity);
-    public bool Update(TEntity entity);
-    public void Delete(int id);
+    public Task<IReadOnlyList<TEntity>> GetAllAsync(CancellationToken cancellationToken = default);
+    public Task<TEntity?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+    public Task<TEntity> CreateAsync(TEntity entity, CancellationToken cancellationToken = default);
+    public Task<bool> UpdateAsync(TEntity entity, CancellationToken cancellationToken = default);
+    public Task DeleteAsync(int id, CancellationToken cancellationToken = default);
 }

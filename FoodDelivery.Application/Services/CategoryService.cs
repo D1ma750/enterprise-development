@@ -10,40 +10,43 @@ namespace FoodDelivery.Application.Services;
 /// </summary>
 public class CategoryService(IRepository<DishCategory> repository, ILogger<CategoryService> logger) : ICategoryService
 {
-    public IReadOnlyList<CategoryDto> GetAll() =>
-        [.. repository.GetAll().Select(c => new CategoryDto(c.Id, c.Name))];
-
-    public CategoryDto? GetById(int id)
+    public async Task<IReadOnlyList<CategoryDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        var c = repository.GetById(id);
+        var categories = await repository.GetAllAsync(cancellationToken);
+        return [.. categories.Select(c => new CategoryDto(c.Id, c.Name))];
+    }
+
+    public async Task<CategoryDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var c = await repository.GetByIdAsync(id, cancellationToken);
         return c is null ? null : new CategoryDto(c.Id, c.Name);
     }
 
-    public CategoryDto Create(CategoryCreateUpdateDto dto)
+    public async Task<CategoryDto> CreateAsync(CategoryCreateUpdateDto dto, CancellationToken cancellationToken = default)
     {
         var entity = new DishCategory
         {
             Name = dto.Name
         };
-        var created = repository.Create(entity);
+        var created = await repository.CreateAsync(entity, cancellationToken);
         logger.LogInformation("Создана категория с Id = {Id}", created.Id);
         return new CategoryDto(created.Id, created.Name);
     }
 
-    public bool Update(int id, CategoryCreateUpdateDto dto)
+    public async Task<bool> UpdateAsync(int id, CategoryCreateUpdateDto dto, CancellationToken cancellationToken = default)
     {
-        var existing = repository.GetById(id);
+        var existing = await repository.GetByIdAsync(id, cancellationToken);
         if (existing is null) return false;
 
         existing.Name = dto.Name;
-        var result = repository.Update(existing);
+        var result = await repository.UpdateAsync(existing, cancellationToken);
         logger.LogInformation("Обновлена категория с Id = {Id}", id);
         return result;
     }
 
-    public void Delete(int id)
+    public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        repository.Delete(id);
+        await repository.DeleteAsync(id, cancellationToken);
         logger.LogInformation("Удалена категория с Id = {Id}", id);
     }
 }
