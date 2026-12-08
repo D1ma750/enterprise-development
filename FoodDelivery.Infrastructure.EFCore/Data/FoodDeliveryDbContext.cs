@@ -2,7 +2,7 @@
 using FoodDelivery.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace FoodDelivery.Infrastructure.Data;
+namespace FoodDelivery.Infrastructure.EFCore.Data;
 
 /// <summary>
 /// Контекст базы данных PostgreSQL для службы доставки еды.
@@ -22,7 +22,7 @@ public class FoodDeliveryDbContext(DbContextOptions<FoodDeliveryDbContext> optio
         var seedData = DataSeeder.Seed();
 
         var orderDishes = seedData.Orders
-            .SelectMany(o => o.Dishes.Select(d => new { OrderId = o.Id, DishId = d.Id }))
+            .SelectMany(o => o.Dishes.Select(d => new { order_id = o.Id, dish_id = d.Id }))
             .ToArray();
 
         foreach (var dish in seedData.Dishes)
@@ -40,6 +40,7 @@ public class FoodDeliveryDbContext(DbContextOptions<FoodDeliveryDbContext> optio
 
         modelBuilder.Entity<Client>(entity =>
         {
+            entity.ToTable("clients");
             entity.HasKey(e => e.Id);
             entity.Property(e => e.FullName).IsRequired().HasMaxLength(200);
             entity.Property(e => e.Phone).IsRequired().HasMaxLength(30);
@@ -50,6 +51,7 @@ public class FoodDeliveryDbContext(DbContextOptions<FoodDeliveryDbContext> optio
 
         modelBuilder.Entity<Restaurant>(entity =>
         {
+            entity.ToTable("restaurants");
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Name).IsRequired().HasMaxLength(150);
             entity.Property(e => e.Address).IsRequired().HasMaxLength(300);
@@ -59,6 +61,7 @@ public class FoodDeliveryDbContext(DbContextOptions<FoodDeliveryDbContext> optio
 
         modelBuilder.Entity<DishCategory>(entity =>
         {
+            entity.ToTable("dish_categories");
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Name).IsRequired().HasMaxLength(100);
 
@@ -67,6 +70,7 @@ public class FoodDeliveryDbContext(DbContextOptions<FoodDeliveryDbContext> optio
 
         modelBuilder.Entity<Dish>(entity =>
         {
+            entity.ToTable("dishes");
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Name).IsRequired().HasMaxLength(150);
             entity.Property(e => e.Price).HasPrecision(10, 2);
@@ -86,6 +90,7 @@ public class FoodDeliveryDbContext(DbContextOptions<FoodDeliveryDbContext> optio
 
         modelBuilder.Entity<Order>(entity =>
         {
+            entity.ToTable("orders");
             entity.HasKey(e => e.Id);
             entity.Property(e => e.TotalPrice).HasPrecision(10, 2);
 
@@ -104,12 +109,13 @@ public class FoodDeliveryDbContext(DbContextOptions<FoodDeliveryDbContext> optio
             entity.HasMany(o => o.Dishes)
                 .WithMany()
                 .UsingEntity<Dictionary<string, object>>(
-                    "OrderDishes",
-                    j => j.HasOne<Dish>().WithMany().HasForeignKey("DishId").OnDelete(DeleteBehavior.Cascade),
-                    j => j.HasOne<Order>().WithMany().HasForeignKey("OrderId").OnDelete(DeleteBehavior.Cascade),
+                    "order_dishes",
+                    j => j.HasOne<Dish>().WithMany().HasForeignKey("dish_id").OnDelete(DeleteBehavior.Cascade),
+                    j => j.HasOne<Order>().WithMany().HasForeignKey("order_id").OnDelete(DeleteBehavior.Cascade),
                     j =>
                     {
-                        j.HasKey("OrderId", "DishId");
+                        j.ToTable("order_dishes");
+                        j.HasKey("order_id", "dish_id");
                         j.HasData(orderDishes);
                     });
         });

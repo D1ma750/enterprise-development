@@ -1,9 +1,9 @@
 ﻿using FoodDelivery.Domain.Entities;
 using FoodDelivery.Domain.Repositories;
-using FoodDelivery.Infrastructure.Data;
+using FoodDelivery.Infrastructure.EFCore.Data;
 using Microsoft.EntityFrameworkCore;
 
-namespace FoodDelivery.Infrastructure.Repositories;
+namespace FoodDelivery.Infrastructure.EFCore.Repositories;
 
 /// <summary>
 /// Асинхронная реализация обобщённого репозитория на базе Entity Framework Core и PostgreSQL.

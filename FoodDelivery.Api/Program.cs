@@ -1,8 +1,8 @@
 using FoodDelivery.Api.Grpc;
 using FoodDelivery.Application.Services;
 using FoodDelivery.Domain.Repositories;
-using FoodDelivery.Infrastructure.Data;
-using FoodDelivery.Infrastructure.Repositories;
+using FoodDelivery.Infrastructure.EFCore.Data;
+using FoodDelivery.Infrastructure.EFCore.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
@@ -11,7 +11,9 @@ Console.OutputEncoding = System.Text.Encoding.UTF8;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
-builder.AddNpgsqlDbContext<FoodDeliveryDbContext>("fooddeliverydb");
+builder.AddNpgsqlDbContext<FoodDeliveryDbContext>(
+    "fooddeliverydb",
+    configureDbContextOptions: options => options.UseSnakeCaseNamingConvention());
 
 builder.Services.AddControllers();
 builder.Services.AddGrpc();

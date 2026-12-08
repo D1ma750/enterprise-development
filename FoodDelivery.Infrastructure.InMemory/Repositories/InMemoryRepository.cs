@@ -1,7 +1,7 @@
 ﻿using FoodDelivery.Domain.Entities;
 using FoodDelivery.Domain.Repositories;
 
-namespace FoodDelivery.Infrastructure.Repositories;
+FoodDelivery.Infrastructure.InMemory.Repositories;
 
 /// <summary>
 /// Асинхронная реализация обобщённого репозитория для хранения доменных сущностей в оперативной памяти.

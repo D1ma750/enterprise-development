@@ -6,7 +6,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
 
-namespace FoodDelivery.Infrastructure.Migrations
+namespace FoodDelivery.Infrastructure.EFCore.Migrations
 {
     /// <inheritdoc />
     public partial class InitialCreate : Migration
@@ -15,152 +15,135 @@ namespace FoodDelivery.Infrastructure.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
-                name: "Categories",
+                name: "clients",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "integer", nullable: false)
+                    id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    Name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false)
+                    full_name = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    phone = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
+                    delivery_address = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Categories", x => x.Id);
+                    table.PrimaryKey("pk_clients", x => x.id);
                 });
 
             migrationBuilder.CreateTable(
-                name: "Clients",
+                name: "dish_categories",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "integer", nullable: false)
+                    id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    FullName = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
-                    Phone = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
-                    DeliveryAddress = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: false)
+                    name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Clients", x => x.Id);
+                    table.PrimaryKey("pk_dish_categories", x => x.id);
                 });
 
             migrationBuilder.CreateTable(
-                name: "Restaurants",
+                name: "restaurants",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "integer", nullable: false)
+                    id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    Name = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: false),
-                    Address = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: false),
-                    Rating = table.Column<double>(type: "double precision", nullable: false),
-                    OpenTime = table.Column<TimeOnly>(type: "time without time zone", nullable: false),
-                    CloseTime = table.Column<TimeOnly>(type: "time without time zone", nullable: false)
+                    name = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: false),
+                    address = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: false),
+                    rating = table.Column<double>(type: "double precision", nullable: false),
+                    open_time = table.Column<TimeOnly>(type: "time without time zone", nullable: false),
+                    close_time = table.Column<TimeOnly>(type: "time without time zone", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Restaurants", x => x.Id);
+                    table.PrimaryKey("pk_restaurants", x => x.id);
                 });
 
             migrationBuilder.CreateTable(
-                name: "Dishes",
+                name: "dishes",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "integer", nullable: false)
+                    id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    Name = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: false),
-                    Weight = table.Column<int>(type: "integer", nullable: false),
-                    Price = table.Column<decimal>(type: "numeric(10,2)", precision: 10, scale: 2, nullable: false),
-                    CategoryId = table.Column<int>(type: "integer", nullable: false),
-                    RestaurantId = table.Column<int>(type: "integer", nullable: false)
+                    name = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: false),
+                    weight = table.Column<int>(type: "integer", nullable: false),
+                    price = table.Column<decimal>(type: "numeric(10,2)", precision: 10, scale: 2, nullable: false),
+                    category_id = table.Column<int>(type: "integer", nullable: false),
+                    restaurant_id = table.Column<int>(type: "integer", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Dishes", x => x.Id);
+                    table.PrimaryKey("pk_dishes", x => x.id);
                     table.ForeignKey(
-                        name: "FK_Dishes_Categories_CategoryId",
-                        column: x => x.CategoryId,
-                        principalTable: "Categories",
-                        principalColumn: "Id",
+                        name: "fk_dishes_categories_category_id",
+                        column: x => x.category_id,
+                        principalTable: "dish_categories",
+                        principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_Dishes_Restaurants_RestaurantId",
-                        column: x => x.RestaurantId,
-                        principalTable: "Restaurants",
-                        principalColumn: "Id",
+                        name: "fk_dishes_restaurants_restaurant_id",
+                        column: x => x.restaurant_id,
+                        principalTable: "restaurants",
+                        principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
-                name: "Orders",
+                name: "orders",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "integer", nullable: false)
+                    id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    ClientId = table.Column<int>(type: "integer", nullable: false),
-                    RestaurantId = table.Column<int>(type: "integer", nullable: false),
-                    OrderDateTime = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    DeliveryDateTime = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    TotalPrice = table.Column<decimal>(type: "numeric(10,2)", precision: 10, scale: 2, nullable: false)
+                    client_id = table.Column<int>(type: "integer", nullable: false),
+                    restaurant_id = table.Column<int>(type: "integer", nullable: false),
+                    order_date_time = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    delivery_date_time = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    total_price = table.Column<decimal>(type: "numeric(10,2)", precision: 10, scale: 2, nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Orders", x => x.Id);
+                    table.PrimaryKey("pk_orders", x => x.id);
                     table.ForeignKey(
-                        name: "FK_Orders_Clients_ClientId",
-                        column: x => x.ClientId,
-                        principalTable: "Clients",
-                        principalColumn: "Id",
+                        name: "fk_orders_clients_client_id",
+                        column: x => x.client_id,
+                        principalTable: "clients",
+                        principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_Orders_Restaurants_RestaurantId",
-                        column: x => x.RestaurantId,
-                        principalTable: "Restaurants",
-                        principalColumn: "Id",
+                        name: "fk_orders_restaurants_restaurant_id",
+                        column: x => x.restaurant_id,
+                        principalTable: "restaurants",
+                        principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
-                name: "OrderDishes",
+                name: "order_dishes",
                 columns: table => new
                 {
-                    OrderId = table.Column<int>(type: "integer", nullable: false),
-                    DishId = table.Column<int>(type: "integer", nullable: false)
+                    order_id = table.Column<int>(type: "integer", nullable: false),
+                    dish_id = table.Column<int>(type: "integer", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_OrderDishes", x => new { x.OrderId, x.DishId });
+                    table.PrimaryKey("pk_order_dishes", x => new { x.order_id, x.dish_id });
                     table.ForeignKey(
-                        name: "FK_OrderDishes_Dishes_DishId",
-                        column: x => x.DishId,
-                        principalTable: "Dishes",
-                        principalColumn: "Id",
+                        name: "fk_order_dishes_dishes_dish_id",
+                        column: x => x.dish_id,
+                        principalTable: "dishes",
+                        principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_OrderDishes_Orders_OrderId",
-                        column: x => x.OrderId,
-                        principalTable: "Orders",
-                        principalColumn: "Id",
+                        name: "fk_order_dishes_orders_order_id",
+                        column: x => x.order_id,
+                        principalTable: "orders",
+                        principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.InsertData(
-                table: "Categories",
-                columns: new[] { "Id", "Name" },
-                values: new object[,]
-                {
-                    { 1, "Пицца" },
-                    { 2, "Суши" },
-                    { 3, "Бургеры" },
-                    { 4, "Салаты" },
-                    { 5, "Супы" },
-                    { 6, "Горячие блюда" },
-                    { 7, "Десерты" },
-                    { 8, "Напитки" },
-                    { 9, "Закуски" },
-                    { 10, "Соусы" }
-                });
-
-            migrationBuilder.InsertData(
-                table: "Clients",
-                columns: new[] { "Id", "DeliveryAddress", "FullName", "Phone" },
+                table: "clients",
+                columns: new[] { "id", "delivery_address", "full_name", "phone" },
                 values: new object[,]
                 {
                     { 1, "г. Самара, ул. Ленина, д. 10", "Зубенко Михаил Петрович", "+79277777777" },
@@ -176,8 +159,25 @@ namespace FoodDelivery.Infrastructure.Migrations
                 });
 
             migrationBuilder.InsertData(
-                table: "Restaurants",
-                columns: new[] { "Id", "Address", "CloseTime", "Name", "OpenTime", "Rating" },
+                table: "dish_categories",
+                columns: new[] { "id", "name" },
+                values: new object[,]
+                {
+                    { 1, "Пицца" },
+                    { 2, "Суши" },
+                    { 3, "Бургеры" },
+                    { 4, "Салаты" },
+                    { 5, "Супы" },
+                    { 6, "Горячие блюда" },
+                    { 7, "Десерты" },
+                    { 8, "Напитки" },
+                    { 9, "Закуски" },
+                    { 10, "Соусы" }
+                });
+
+            migrationBuilder.InsertData(
+                table: "restaurants",
+                columns: new[] { "id", "address", "close_time", "name", "open_time", "rating" },
                 values: new object[,]
                 {
                     { 1, "г. Самара, ул. Аэродромная, д. 25", new TimeOnly(23, 0, 0), "Ростикс", new TimeOnly(9, 0, 0), 4.7999999999999998 },
@@ -193,8 +193,8 @@ namespace FoodDelivery.Infrastructure.Migrations
                 });
 
             migrationBuilder.InsertData(
-                table: "Dishes",
-                columns: new[] { "Id", "CategoryId", "Name", "Price", "RestaurantId", "Weight" },
+                table: "dishes",
+                columns: new[] { "id", "category_id", "name", "price", "restaurant_id", "weight" },
                 values: new object[,]
                 {
                     { 1, 1, "Пицца Маргарита", 550m, 1, 450 },
@@ -215,8 +215,8 @@ namespace FoodDelivery.Infrastructure.Migrations
                 });
 
             migrationBuilder.InsertData(
-                table: "Orders",
-                columns: new[] { "Id", "ClientId", "DeliveryDateTime", "OrderDateTime", "RestaurantId", "TotalPrice" },
+                table: "orders",
+                columns: new[] { "id", "client_id", "delivery_date_time", "order_date_time", "restaurant_id", "total_price" },
                 values: new object[,]
                 {
                     { 1, 1, new DateTime(2026, 9, 1, 12, 45, 0, 0, DateTimeKind.Utc), new DateTime(2026, 9, 1, 12, 10, 0, 0, DateTimeKind.Utc), 1, 970m },
@@ -239,8 +239,8 @@ namespace FoodDelivery.Infrastructure.Migrations
                 });
 
             migrationBuilder.InsertData(
-                table: "OrderDishes",
-                columns: new[] { "DishId", "OrderId" },
+                table: "order_dishes",
+                columns: new[] { "dish_id", "order_id" },
                 values: new object[,]
                 {
                     { 1, 1 },
@@ -270,51 +270,51 @@ namespace FoodDelivery.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_Dishes_CategoryId",
-                table: "Dishes",
-                column: "CategoryId");
+                name: "ix_dishes_category_id",
+                table: "dishes",
+                column: "category_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Dishes_RestaurantId",
-                table: "Dishes",
-                column: "RestaurantId");
+                name: "ix_dishes_restaurant_id",
+                table: "dishes",
+                column: "restaurant_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_OrderDishes_DishId",
-                table: "OrderDishes",
-                column: "DishId");
+                name: "ix_order_dishes_dish_id",
+                table: "order_dishes",
+                column: "dish_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Orders_ClientId",
-                table: "Orders",
-                column: "ClientId");
+                name: "ix_orders_client_id",
+                table: "orders",
+                column: "client_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Orders_RestaurantId",
-                table: "Orders",
-                column: "RestaurantId");
+                name: "ix_orders_restaurant_id",
+                table: "orders",
+                column: "restaurant_id");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "OrderDishes");
+                name: "order_dishes");
 
             migrationBuilder.DropTable(
-                name: "Dishes");
+                name: "dishes");
 
             migrationBuilder.DropTable(
-                name: "Orders");
+                name: "orders");
 
             migrationBuilder.DropTable(
-                name: "Categories");
+                name: "dish_categories");
 
             migrationBuilder.DropTable(
-                name: "Clients");
+                name: "clients");
 
             migrationBuilder.DropTable(
-                name: "Restaurants");
+                name: "restaurants");
         }
     }
 }
