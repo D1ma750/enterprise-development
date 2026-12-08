@@ -1,3 +1,4 @@
+using FoodDelivery.Api.Grpc;
 using FoodDelivery.Application.Services;
 using FoodDelivery.Domain.Repositories;
 using FoodDelivery.Infrastructure.Data;
@@ -5,12 +6,15 @@ using FoodDelivery.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.AddNpgsqlDbContext<FoodDeliveryDbContext>("fooddeliverydb");
 
 builder.Services.AddControllers();
+builder.Services.AddGrpc();
 builder.Services.AddOpenApi();
 
 // Обобщённые репозитории поверх EF Core
@@ -43,5 +47,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseAuthorization();
+app.MapGrpcService<OrderIngestionGrpcService>();
 app.MapControllers();
 app.Run();
