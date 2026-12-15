@@ -6,7 +6,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
 
-namespace FoodDelivery.Infrastructure.EFCore.Migrations
+namespace FoodDelivery.Infrastructure.EfCore.Migrations
 {
     /// <inheritdoc />
     public partial class InitialCreate : Migration

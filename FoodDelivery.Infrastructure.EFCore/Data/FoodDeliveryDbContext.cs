@@ -2,7 +2,7 @@
 using FoodDelivery.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace FoodDelivery.Infrastructure.EFCore.Data;
+namespace FoodDelivery.Infrastructure.EfCore.Data;
 
 /// <summary>
 /// Контекст базы данных PostgreSQL для службы доставки еды.

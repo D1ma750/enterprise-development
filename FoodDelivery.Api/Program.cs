@@ -1,8 +1,8 @@
 using FoodDelivery.Api.Grpc;
 using FoodDelivery.Application.Services;
 using FoodDelivery.Domain.Repositories;
-using FoodDelivery.Infrastructure.EFCore.Data;
-using FoodDelivery.Infrastructure.EFCore.Repositories;
+using FoodDelivery.Infrastructure.EfCore.Data;
+using FoodDelivery.Infrastructure.EfCore.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
